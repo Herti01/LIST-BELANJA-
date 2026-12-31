@@ -1,9 +1,18 @@
 (() => {
   const CATEGORIES = ['Semua', 'Skincare & Beauty', 'Cafe & Snacks', 'Home & Room', 'Outfit', 'Essentials'];
+  const BUDGET_KEY = 'ios_shopping_budget_v1';
+  const TITLES = {
+    list: 'List Belanja',
+    budget: 'Budget & Ringkasan',
+    settings: 'Lainnya'
+  };
+
   let statusFilter = 'all';
   let categoryFilter = 'Semua';
 
   const els = {
+    pageTitle: document.getElementById('pageTitle'),
+    topBadge: document.getElementById('topBadge'),
     openSheetBtn: document.getElementById('openSheetBtn'),
     closeSheetBtn: document.getElementById('closeSheetBtn'),
     sheetBackdrop: document.getElementById('sheetBackdrop'),
@@ -21,13 +30,21 @@
     progressText: document.getElementById('progressText'),
     progressPct: document.getElementById('progressPct'),
     progressFill: document.getElementById('progressFill'),
+    budgetLimitInput: document.getElementById('budgetLimitInput'),
+    saveBudgetBtn: document.getElementById('saveBudgetBtn'),
+    budgetStatusText: document.getElementById('budgetStatusText'),
+    budgetPct: document.getElementById('budgetPct'),
+    budgetFill: document.getElementById('budgetFill'),
+    categoryBreakdown: document.getElementById('categoryBreakdown'),
     exportCsvBtn: document.getElementById('exportCsvBtn'),
+    backupJsonBtn: document.getElementById('backupJsonBtn'),
+    importJsonBtn: document.getElementById('importJsonBtn'),
+    importFileInput: document.getElementById('importFileInput'),
     clearDoneBtn: document.getElementById('clearDoneBtn'),
     toast: document.getElementById('toast')
   };
 
   const rp = (n) => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
-
   const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
@@ -43,6 +60,17 @@
     els.sheetBackdrop.classList.toggle('open', open);
     els.sheetBackdrop.setAttribute('aria-hidden', String(!open));
     if (open) setTimeout(() => els.itemName.focus(), 60);
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+    document.querySelectorAll('.tab-btn[data-tab]').forEach((b) => b.classList.remove('active'));
+    const targetView = document.getElementById(`view-${tab}`);
+    const targetBtn = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
+    if (targetView) targetView.classList.add('active');
+    if (targetBtn) targetBtn.classList.add('active');
+    els.pageTitle.textContent = TITLES[tab] || 'List Belanja';
+    render();
   }
 
   function renderCategoryPills() {
@@ -62,19 +90,52 @@
     const doneCount = items.filter((it) => it.done).length;
     const pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
 
+    els.topBadge.textContent = `${items.length} item`;
     els.totalEstimate.textContent = rp(est);
     els.totalBought.textContent = rp(bought);
     els.progressText.textContent = `${doneCount} dari ${items.length} item selesai`;
     els.progressPct.textContent = `${pct}%`;
     els.progressFill.style.width = `${pct}%`;
 
+    // Budget view
+    const budget = Number(localStorage.getItem(BUDGET_KEY)) || 0;
+    if (document.activeElement !== els.budgetLimitInput) {
+      els.budgetLimitInput.value = budget > 0 ? String(budget) : '';
+    }
+    if (budget > 0) {
+      const bpct = Math.min(100, Math.round((est / budget) * 100));
+      const diff = budget - est;
+      els.budgetStatusText.textContent = diff >= 0 ? `Sisa ${rp(diff)}` : `Lebih ${rp(Math.abs(diff))}`;
+      els.budgetPct.textContent = `${bpct}%`;
+      els.budgetFill.style.width = `${bpct}%`;
+    } else {
+      els.budgetStatusText.textContent = 'Belum diatur';
+      els.budgetPct.textContent = '0%';
+      els.budgetFill.style.width = '0%';
+    }
+
+    // Breakdown kategori
+    els.categoryBreakdown.innerHTML = CATEGORIES.slice(1).map((cat) => {
+      const sum = items
+        .filter((it) => it.category === cat)
+        .reduce((s, it) => s + (Number(it.qty) || 1) * (Number(it.price) || 0), 0);
+      const cpct = est > 0 ? Math.min(100, (sum / est) * 100) : 0;
+      return `
+        <div>
+          <div class="break-top"><span>${esc(cat)}</span><strong>${rp(sum)}</strong></div>
+          <div class="progress-track"><div class="progress-fill" style="width:${cpct.toFixed(1)}%"></div></div>
+        </div>
+      `;
+    }).join('');
+
+    // List
     const visible = items
       .filter((it) => statusFilter === 'all' || (statusFilter === 'done' ? it.done : !it.done))
       .filter((it) => categoryFilter === 'Semua' || it.category === categoryFilter)
       .sort((a, b) => Number(a.done) - Number(b.done) || (b.priority === 'urgent') - (a.priority === 'urgent') || b.id - a.id);
 
     if (!visible.length) {
-      els.shoppingList.innerHTML = '<div class="empty-state">Belum ada item di filter ini. Tap + Tambah.</div>';
+      els.shoppingList.innerHTML = '<div class="empty-state">Belum ada item di sini. Ketuk tombol + di bawah.</div>';
       return;
     }
 
@@ -100,6 +161,10 @@
     }).join('');
   }
 
+  document.querySelectorAll('.tab-btn[data-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
   els.openSheetBtn.addEventListener('click', () => setSheet(true));
   els.closeSheetBtn.addEventListener('click', () => setSheet(false));
   els.sheetBackdrop.addEventListener('click', (e) => {
@@ -120,6 +185,13 @@
     if (!chip) return;
     categoryFilter = chip.dataset.cat;
     render();
+  });
+
+  els.saveBudgetBtn.addEventListener('click', () => {
+    const val = Math.max(0, Number(els.budgetLimitInput.value) || 0);
+    localStorage.setItem(BUDGET_KEY, String(val));
+    render();
+    showToast('Target budget disimpan');
   });
 
   els.itemForm.addEventListener('submit', (e) => {
@@ -143,7 +215,7 @@
     els.itemForm.reset();
     els.itemQty.value = '1';
     setSheet(false);
-    render();
+    switchTab('list');
     showToast('Ditambahkan ke list');
   });
 
@@ -151,8 +223,7 @@
     const check = e.target.closest('.check-btn');
     if (check) {
       const id = Number(check.dataset.id);
-      const items = ShoppingStorage.load().map((it) => (it.id === id ? { ...it, done: !it.done } : it));
-      ShoppingStorage.save(items);
+      ShoppingStorage.save(ShoppingStorage.load().map((it) => (it.id === id ? { ...it, done: !it.done } : it)));
       render();
       return;
     }
@@ -167,8 +238,7 @@
   });
 
   els.clearDoneBtn.addEventListener('click', () => {
-    const remaining = ShoppingStorage.load().filter((it) => !it.done);
-    ShoppingStorage.save(remaining);
+    ShoppingStorage.save(ShoppingStorage.load().filter((it) => !it.done));
     render();
     showToast('Item selesai dibersihkan');
   });
@@ -188,6 +258,33 @@
     a.download = 'list_belanja.csv';
     a.click();
     showToast('CSV diunduh');
+  });
+
+  els.backupJsonBtn.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(ShoppingStorage.load(), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'backup_list_belanja.json';
+    a.click();
+    showToast('Backup JSON diunduh');
+  });
+
+  els.importJsonBtn.addEventListener('click', () => els.importFileInput.click());
+
+  els.importFileInput.addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (!Array.isArray(parsed)) throw new Error();
+      ShoppingStorage.save(parsed);
+      render();
+      showToast('Backup berhasil di-import');
+    } catch {
+      showToast('File JSON tidak valid');
+    } finally {
+      e.target.value = '';
+    }
   });
 
   render();
