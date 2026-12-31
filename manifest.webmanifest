@@ -1,0 +1,8 @@
+{
+  "name": "List Belanja",
+  "short_name": "Belanja",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#fdf6f7",
+  "theme_color": "#fdf6f7"
+}
