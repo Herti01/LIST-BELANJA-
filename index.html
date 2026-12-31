@@ -15,50 +15,124 @@
     <header class="top-bar">
       <div>
         <p class="eyebrow">iOS Shopping Notes</p>
-        <h1>List Belanja</h1>
+        <h1 id="pageTitle">List Belanja</h1>
       </div>
-      <button type="button" class="pill-btn" id="openSheetBtn">+ Tambah</button>
+      <span class="mini-pill" id="topBadge">0 item</span>
     </header>
 
-    <section class="summary-card">
-      <div class="summary-row">
-        <div>
-          <span class="label">Estimasi Total</span>
-          <strong id="totalEstimate">Rp 0</strong>
+    <!-- VIEW 1: BELANJA -->
+    <section class="view active" id="view-list">
+      <div class="summary-card">
+        <div class="summary-row">
+          <div>
+            <span class="label">Estimasi Total</span>
+            <strong id="totalEstimate">Rp 0</strong>
+          </div>
+          <div class="align-right">
+            <span class="label">Sudah Dibeli</span>
+            <strong id="totalBought" class="rose-text">Rp 0</strong>
+          </div>
         </div>
-        <div class="align-right">
-          <span class="label">Sudah Dibeli</span>
-          <strong id="totalBought" class="rose-text">Rp 0</strong>
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span id="progressText">0 dari 0 item selesai</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
         </div>
       </div>
-      <div class="progress-wrap">
-        <div class="progress-meta">
-          <span id="progressText">0 dari 0 item selesai</span>
-          <span id="progressPct">0%</span>
+
+      <div class="controls">
+        <div class="segmented" role="tablist">
+          <button type="button" class="seg-btn active" data-status="all">Semua</button>
+          <button type="button" class="seg-btn" data-status="open">Belum</button>
+          <button type="button" class="seg-btn" data-status="done">Selesai</button>
         </div>
-        <div class="progress-track">
-          <div class="progress-fill" id="progressFill"></div>
+        <div class="cat-scroll" id="categoryPills"></div>
+      </div>
+
+      <div class="list-card" id="shoppingList"></div>
+    </section>
+
+    <!-- VIEW 2: BUDGET & RINGKASAN -->
+    <section class="view" id="view-budget">
+      <div class="summary-card">
+        <span class="label">Target Budget Belanja</span>
+        <div class="budget-input-row">
+          <input type="number" id="budgetLimitInput" min="0" placeholder="Misal: 500000" inputmode="numeric" />
+          <button type="button" class="pill-btn" id="saveBudgetBtn">Simpan</button>
         </div>
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span id="budgetStatusText">Belum diatur</span>
+            <span id="budgetPct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="budgetFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <h2 class="section-title">Pengeluaran per Kategori</h2>
+        <div id="categoryBreakdown" class="breakdown-list"></div>
       </div>
     </section>
 
-    <section class="controls">
-      <div class="segmented" role="tablist">
-        <button type="button" class="seg-btn active" data-status="all">Semua</button>
-        <button type="button" class="seg-btn" data-status="open">Belum</button>
-        <button type="button" class="seg-btn" data-status="done">Selesai</button>
+    <!-- VIEW 3: DATA & LAINNYA -->
+    <section class="view" id="view-settings">
+      <div class="summary-card menu-stack">
+        <h2 class="section-title">Kelola Data</h2>
+        <button type="button" class="menu-item" id="exportCsvBtn">
+          <span>Export ke CSV (Excel / Sheets)</span>
+          <span class="chev">›</span>
+        </button>
+        <button type="button" class="menu-item" id="backupJsonBtn">
+          <span>Backup Data (JSON)</span>
+          <span class="chev">›</span>
+        </button>
+        <button type="button" class="menu-item" id="importJsonBtn">
+          <span>Import Backup (JSON)</span>
+          <span class="chev">›</span>
+        </button>
+        <button type="button" class="menu-item danger" id="clearDoneBtn">
+          <span>Hapus Semua Item Selesai</span>
+          <span class="chev">›</span>
+        </button>
+        <input type="file" id="importFileInput" accept="application/json,.json" hidden />
       </div>
-      <div class="cat-scroll" id="categoryPills"></div>
+
+      <div class="summary-card">
+        <h2 class="section-title">Tips Pakai di HP</h2>
+        <p class="hint-text">
+          Buka di Chrome/Safari lalu pilih <strong>Tambahkan ke Layar Utama</strong> supaya toolbar bawah tampil pas seperti aplikasi iPhone.
+        </p>
+      </div>
     </section>
-
-    <main class="list-card" id="shoppingList"></main>
-
-    <footer class="actions-bar">
-      <button type="button" class="ghost-btn" id="exportCsvBtn">Export CSV</button>
-      <button type="button" class="ghost-btn" id="clearDoneBtn">Hapus Selesai</button>
-    </footer>
   </div>
 
+  <!-- BOTTOM TOOLBAR NAV -->
+  <nav class="tab-bar" aria-label="Menu utama">
+    <button type="button" class="tab-btn active" data-tab="list">
+      <span class="tab-ico">🛍️</span>
+      <span>Belanja</span>
+    </button>
+    <button type="button" class="tab-btn tab-add" id="openSheetBtn" aria-label="Tambah item">
+      <span class="fab">+</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="budget">
+      <span class="tab-ico">🎀</span>
+      <span>Budget</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="settings">
+      <span class="tab-ico">⚙️</span>
+      <span>Lainnya</span>
+    </button>
+  </nav>
+
+  <!-- BOTTOM SHEET TAMBAH ITEM -->
   <div class="backdrop" id="sheetBackdrop" aria-hidden="true">
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
       <div class="sheet-handle"></div>
